@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gym Tracker — AI Coach</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface-2: #242424;
+    --surface-3: #2e2e2e;
+    --text: #f0f0f0;
+    --text-muted: #888;
+    --accent: #6c5ce7;
+    --accent-light: #a29bfe;
+    --accent-bg: rgba(108, 92, 231, 0.15);
+    --success: #00b894;
+    --success-bg: rgba(0, 184, 148, 0.15);
+    --warning: #fdcb6e;
+    --warning-bg: rgba(253, 203, 110, 0.15);
+    --danger: #d63031;
+    --danger-bg: rgba(214, 48, 49, 0.15);
+    --border: #333;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 16px 100px;
+  }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header .subtitle { font-size: 13px; color: var(--text-muted); }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 12px 20px;
+    border: none; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+    width: 100%;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-light); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--surface-3); }
+  .btn-danger { background: var(--danger-bg); color: var(--danger); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Form elements */
+  label { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  input, select {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .form-row { margin-bottom: 12px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* Coach message */
+  .coach-msg {
+    background: var(--accent-bg);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin: 12px 0;
+    border-left: 3px solid var(--accent);
+  }
+  .coach-msg .label {
+    font-size: 12px; font-weight: 600; color: var(--accent-light);
+    margin-bottom: 4px; display: flex; align-items: center; gap: 6px;
+  }
+  .coach-msg .body { font-size: 14px; line-height: 1.5; color: var(--text); }
+
+  /* Template picker */
+  .template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .template-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .template-card:hover { border-color: var(--accent); }
+  .template-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+  .template-card .name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .template-card .focus { font-size: 11px; color: var(--text-muted); }
+
+  /* Exercise list in session */
+  .exercise-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .exercise-item:last-child { border-bottom: none; }
+  .exercise-item .name { font-size: 14px; font-weight: 500; }
+  .exercise-item .detail { font-size: 12px; color: var(--text-muted); }
+
+  /* RPE selector */
+  .rpe-row { display: flex; gap: 6px; margin-top: 4px; }
+  .rpe-btn {
+    flex: 1; padding: 8px 0; text-align: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13px; cursor: pointer; color: var(--text);
+  }
+  .rpe-btn.selected { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-light); }
+  .rpe-btn:hover { border-color: var(--accent); }
+
+  /* Set history pills */
+  .set-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .set-pill {
+    font-size: 12px; padding: 4px 10px;
+    border-radius: 20px; background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+  .set-pill.done { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+
+  /* Session summary */
+  .summary-card {
+    background: var(--success-bg);
+    border-radius: var(--radius);
+    padding: 16px;
+    border-left: 3px solid var(--success);
+    margin: 12px 0;
+  }
+  .summary-card .title { font-size: 14px; font-weight: 600; color: var(--success); margin-bottom: 8px; }
+  .summary-card .body { font-size: 14px; line-height: 1.6; }
+
+  /* Loading */
+  .loading { text-align: center; padding: 20px; color: var(--text-muted); }
+  .spinner {
+    display: inline-block; width: 20px; height: 20px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Screens */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* Profile form */
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .chip {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    cursor: pointer; color: var(--text); transition: all 0.1s;
+  }
+  .chip.selected { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-light); }
+</style>
+</head>
+<body>
+
+<!-- ===== SCREEN: START ===== -->
+<div id="screen-start" class="screen active">
+  <div class="header">
+    <div>
+      <h1>Gym Tracker</h1>
+      <div class="subtitle">AI-powered coaching</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="form-row">
+      <label>Your name</label>
+      <input type="text" id="inp-name" value="Dhruv" placeholder="Name">
+    </div>
+    <div class="form-row">
+      <label>Experience level</label>
+      <div class="chip-row" id="exp-chips">
+        <div class="chip" data-val="beginner">Beginner</div>
+        <div class="chip selected" data-val="intermediate">Intermediate</div>
+        <div class="chip" data-val="advanced">Advanced</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Goals</label>
+      <div class="chip-row" id="goal-chips">
+        <div class="chip selected" data-val="build muscle">Build muscle</div>
+        <div class="chip selected" data-val="get stronger">Get stronger</div>
+        <div class="chip" data-val="lose fat">Lose fat</div>
+        <div class="chip" data-val="endurance">Endurance</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Choose today's workout</label>
+    <div class="template-grid" id="template-grid"></div>
+  </div>
+
+  <button class="btn btn-primary" id="btn-start" onclick="startSession()">Start session</button>
+</div>
+
+<!-- ===== SCREEN: SESSION (coach plan) ===== -->
+<div id="screen-session" class="screen">
+  <div class="header">
+    <div>
+      <h1 id="session-title">Workout</h1>
+      <div class="subtitle" id="session-subtitle"></div>
+    </div>
+    <button class="btn btn-danger" style="width:auto; padding:8px 14px; font-size:13px;" onclick="finishSession()">Finish</button>
+  </div>
+
+  <div class="coach-msg" id="plan-msg">
+    <div class="label">&#x1f9e0; Coach</div>
+    <div class="body" id="plan-body"></div>
+  </div>
+
+  <div class="card" id="log-card">
+    <div style="font-size:15px; font-weight:600; margin-bottom:12px;" id="current-exercise-title">Log a set</div>
+
+    <div class="form-row">
+      <label>Exercise</label>
+      <select id="inp-exercise"></select>
+    </div>
+
+    <div class="form-grid-3">
+      <div class="form-row">
+        <label>Weight (lbs)</label>
+        <input type="number" id="inp-weight" placeholder="135" inputmode="decimal">
+      </div>
+      <div class="form-row">
+        <label>Reps</label>
+        <input type="number" id="inp-reps" placeholder="8" inputmode="numeric">
+      </div>
+      <div class="form-row">
+        <label>Set #</label>
+        <input type="number" id="inp-set-num" value="1" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>RPE (how hard was it?)</label>
+      <div class="rpe-row" id="rpe-row">
+        <div class="rpe-btn" data-val="6">6</div>
+        <div class="rpe-btn" data-val="7">7</div>
+        <div class="rpe-btn" data-val="8">8</div>
+        <div class="rpe-btn selected" data-val="8">8</div>
+        <div class="rpe-btn" data-val="9">9</div>
+        <div class="rpe-btn" data-val="10">10</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-log" onclick="logSet()" style="margin-top:8px;">Log set &amp; get coaching</button>
+  </div>
+
+  <!-- Set history -->
+  <div id="set-history"></div>
+
+  <!-- Coaching messages appear here -->
+  <div id="coaching-feed"></div>
+</div>
+
+<!-- ===== SCREEN: SUMMARY ===== -->
+<div id="screen-summary" class="screen">
+  <div class="header">
+    <div>
+      <h1>Session complete</h1>
+      <div class="subtitle" id="summary-subtitle"></div>
+    </div>
+  </div>
+  <div class="summary-card">
+    <div class="title">Coach summary</div>
+    <div class="body" id="summary-body"></div>
+  </div>
+  <div id="summary-stats" class="card"></div>
+  <button class="btn btn-primary" onclick="resetApp()" style="margin-top:12px;">New session</button>
+</div>
+
+<!-- ===== SCREEN: LOADING ===== -->
+<div id="screen-loading" class="screen">
+  <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60vh;">
+    <div class="spinner" style="width:32px; height:32px; margin-bottom:16px;"></div>
+    <div id="loading-msg" style="color:var(--text-muted); font-size:14px;">Thinking...</div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let sessionId = null;
+let selectedTemplate = null;
+let selectedRpe = 8;
+let setsLogged = [];
+
+// ---- Template grid ----
+async function loadTemplates() {
+  try {
+    const res = await fetch(`${API}/api/templates`);
+    const data = await res.json();
+    const grid = document.getElementById('template-grid');
+    grid.innerHTML = '';
+    data.templates.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'template-card';
+      card.dataset.id = t.id;
+      card.innerHTML = `<div class="name">${t.name}</div><div class="focus">${t.focus.join(', ')}</div>`;
+      card.onclick = () => selectTemplate(t.id);
+      grid.appendChild(card);
+    });
+  } catch (e) {
+    console.error('Failed to load templates:', e);
+  }
+}
+
+function selectTemplate(id) {
+  selectedTemplate = id;
+  document.querySelectorAll('.template-card').forEach(c => c.classList.toggle('selected', c.dataset.id === id));
+}
+
+// ---- Exercise dropdown ----
+async function loadExercises() {
+  try {
+    const res = await fetch(`${API}/api/exercises`);
+    const data = await res.json();
+    const sel = document.getElementById('inp-exercise');
+    sel.innerHTML = '';
+    data.exercises.forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.name;
+      opt.textContent = `${e.name} (${e.muscle_groups.join(', ')})`;
+      sel.appendChild(opt);
+    });
+  } catch (e) {
+    console.error('Failed to load exercises:', e);
+  }
+}
+
+// ---- Chip selectors ----
+document.querySelectorAll('#exp-chips .chip').forEach(chip => {
+  chip.onclick = () => {
+    document.querySelectorAll('#exp-chips .chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+  };
+});
+
+document.querySelectorAll('#goal-chips .chip').forEach(chip => {
+  chip.onclick = () => chip.classList.toggle('selected');
+});
+
+// ---- RPE selector ----
+document.getElementById('rpe-row').onclick = (e) => {
+  const btn = e.target.closest('.rpe-btn');
+  if (!btn) return;
+  document.querySelectorAll('.rpe-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedRpe = parseInt(btn.dataset.val);
+};
+
+// ---- Screen switching ----
+function showScreen(id, loadingMsg) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  if (loadingMsg) {
+    document.getElementById('loading-msg').textContent = loadingMsg;
+    document.getElementById('screen-loading').classList.add('active');
+  } else {
+    document.getElementById(id).classList.add('active');
+  }
+}
+
+// ---- Start session ----
+async function startSession() {
+  const name = document.getElementById('inp-name').value || 'Athlete';
+  const expChip = document.querySelector('#exp-chips .chip.selected');
+  const experience = expChip ? expChip.dataset.val : 'intermediate';
+  const goals = [...document.querySelectorAll('#goal-chips .chip.selected')].map(c => c.dataset.val);
+
+  showScreen(null, 'Coach is building your workout...');
+
+  try {
+    const res = await fetch(`${API}/api/session/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_profile: { name, experience_level: experience, goals },
+        template_id: selectedTemplate,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to start session');
+
+    sessionId = data.session_id;
+    setsLogged = [];
+
+    document.getElementById('session-title').textContent = selectedTemplate
+      ? document.querySelector(`.template-card[data-id="${selectedTemplate}"] .name`).textContent
+      : 'Workout';
+    document.getElementById('session-subtitle').textContent = `Session ${sessionId}`;
+    document.getElementById('plan-body').innerHTML = formatMarkdown(data.plan);
+    document.getElementById('coaching-feed').innerHTML = '';
+    document.getElementById('set-history').innerHTML = '';
+    document.getElementById('inp-set-num').value = '1';
+
+    showScreen('screen-session');
+  } catch (e) {
+    alert('Error: ' + e.message);
+    showScreen('screen-start');
+  }
+}
+
+// ---- Log a set ----
+async function logSet() {
+  const exercise = document.getElementById('inp-exercise').value;
+  const weight = parseFloat(document.getElementById('inp-weight').value);
+  const reps = parseInt(document.getElementById('inp-reps').value);
+  const setNum = parseInt(document.getElementById('inp-set-num').value);
+
+  if (!exercise || isNaN(weight) || isNaN(reps)) {
+    alert('Fill in exercise, weight, and reps.');
+    return;
+  }
+
+  const btn = document.getElementById('btn-log');
+  btn.disabled = true;
+  btn.textContent = 'Getting coaching...';
+
+  try {
+    const res = await fetch(`${API}/api/session/log-set`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_id: sessionId,
+        exercise_name: exercise,
+        set_number: setNum,
+        total_sets: 4,
+        weight, reps,
+        rpe: selectedRpe,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to log set');
+
+    // Record the set
+    setsLogged.push({ exercise, set: setNum, weight, reps, rpe: selectedRpe });
+
+    // Add set pill
+    const hist = document.getElementById('set-history');
+    const pills = hist.querySelector('.set-pills') || (() => {
+      const d = document.createElement('div');
+      d.className = 'set-pills';
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:13px; color:var(--text-muted); margin-bottom:4px; margin-top:8px;';
+      title.textContent = 'Sets logged';
+      hist.appendChild(title);
+      hist.appendChild(d);
+      return d;
+    })();
+    const pill = document.createElement('span');
+    pill.className = 'set-pill done';
+    pill.textContent = `${weight}lb x${reps} @RPE${selectedRpe}`;
+    pills.appendChild(pill);
+
+    // Add coaching message
+    const feed = document.getElementById('coaching-feed');
+    const msg = document.createElement('div');
+    msg.className = 'coach-msg';
+    msg.innerHTML = `<div class="label">&#x1f9e0; Coach — after set ${setNum}</div><div class="body">${formatMarkdown(data.coaching)}</div>`;
+    feed.prepend(msg);
+
+    // Increment set number
+    document.getElementById('inp-set-num').value = setNum + 1;
+  } catch (e) {
+    alert('Error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Log set & get coaching';
+  }
+}
+
+// ---- Finish session ----
+async function finishSession() {
+  if (setsLogged.length === 0) {
+    if (confirm('No sets logged yet. End session anyway?')) {
+      showScreen('screen-start');
+      return;
+    }
+    return;
+  }
+
+  showScreen(null, 'Coach is writing your summary...');
+
+  try {
+    const res = await fetch(`${API}/api/session/finish`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Failed to finish session');
+
+    document.getElementById('summary-subtitle').textContent = `${data.total_sets} sets logged`;
+    document.getElementById('summary-body').innerHTML = formatMarkdown(data.summary);
+
+    // Stats
+    const exercises = [...new Set(setsLogged.map(s => s.exercise))];
+    const totalWeight = setsLogged.reduce((sum, s) => sum + s.weight * s.reps, 0);
+    document.getElementById('summary-stats').innerHTML = `
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; text-align:center;">
+        <div><div style="font-size:22px; font-weight:600;">${setsLogged.length}</div><div style="font-size:12px; color:var(--text-muted);">Sets</div></div>
+        <div><div style="font-size:22px; font-weight:600;">${exercises.length}</div><div style="font-size:12px; color:var(--text-muted);">Exercises</div></div>
+        <div><div style="font-size:22px; font-weight:600;">${Math.round(totalWeight).toLocaleString()}</div><div style="font-size:12px; color:var(--text-muted);">lbs total</div></div>
+      </div>`;
+
+    showScreen('screen-summary');
+  } catch (e) {
+    alert('Error: ' + e.message);
+    showScreen('screen-session');
+  }
+}
+
+// ---- Reset ----
+function resetApp() {
+  sessionId = null;
+  setsLogged = [];
+  selectedTemplate = null;
+  document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+  showScreen('screen-start');
+}
+
+// ---- Markdown-ish formatting ----
+function formatMarkdown(text) {
+  if (!text) return '';
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+// ---- Init ----
+loadTemplates();
+loadExercises();
+</script>
+</body>
+</html>
